@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Portfolio — Thème Minecraft</title>
+<style>
+    :root{
+        --tile: 64px;
+        --world-w: 1000px;
+        --world-h: 600px;
+        --bg-grass: linear-gradient(#6ab04c,#4aa33a);
+        --wood: linear-gradient(#8b5a2b,#6b4320);
+        --chest-top: linear-gradient(#d19b5c,#b47a40);
+        --chest-bottom: linear-gradient(#a56f3f,#7a4e29);
+        --book-red: linear-gradient(#e74c3c,#c0392b);
+        --book-blue: linear-gradient(#3498db,#2980b9);
+        --shadow: rgba(0,0,0,0.2);
+        font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    /* page layout */
+    body{
+        margin:0;
+        background: linear-gradient(#a3d4ff,#80bfff 60%, #c3f6a5 100%);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        height:100vh;
+        overflow:hidden;
+    }
+
+    .stage{
+        width:var(--world-w);
+        height:var(--world-h);
+        position:relative;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        border:8px solid #222;
+        background:
+            repeating-linear-gradient(90deg, rgba(0,0,0,0.03) 0 1px, transparent 1px 32px),
+            linear-gradient(#9be56f,#6fb84a 60%, #4d8b2b);
+        overflow:hidden;
+        border-radius:6px;
+    }
+
+    /* HUD / instructions */
+    .hud{
+        position:absolute;
+        left:12px;
+        top:12px;
+        color:#111;
+        background:rgba(255,255,255,0.85);
+        padding:8px 10px;
+        border-radius:6px;
+        font-size:13px;
+        box-shadow:0 2px 6px rgba(0,0,0,0.15);
+        z-index:30;
+    }
+
+    /* ground tiles (simple grid to look blocky) */
+    .grid{
+        position:absolute;
+        inset:0;
+        background-image:
+            linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px);
+        background-size:32px 32px, 32px 32px;
+        pointer-events:none;
+        opacity:0.35;
+    }
+
+    /* hotspots (chest, bookshelf, laptop/contact) */
+    .hotspot{
+        position:absolute;
+        width: var(--tile);
+        height: calc(var(--tile) * 0.75);
+        transform-origin:center;
+        cursor:pointer;
+        transition:transform 0.15s;
+        z-index:10;
+    }
+    .hotspot:hover{ transform:translateY(-6px); }
+
+    /* chest (CV) */
+    .chest{
+        left:80px;
+        top:360px;
+        width:120px;
+        height:90px;
+    }
+    .chest .top{
+        height:48%;
+        background:var(--chest-top);
+        border-radius:6px 6px 0 0;
+        box-shadow:0 4px 0 rgba(0,0,0,0.08) inset;
+        border-bottom:4px solid rgba(0,0,0,0.12);
+    }
+    .chest .bottom{
+        height:52%;
+        background:var(--chest-bottom);
+        border-radius:0 0 6px 6px;
+        position:relative;
+    }
+    .lock{
+        width:24px;height:24px;
+        background:gold;
+        border-radius:3px;
+        position:absolute;
+        left:50%; transform:translateX(-50%);
+        top:-12px;
+        box-shadow:0 2px 0 rgba(0,0,0,0.2);
+    }
+
+    /* bookshelf (Veille) */
+    .shelf{
+        right:110px;
+        top:260px;
+        width:160px;
+        height:160px;
+        background:var(--wood);
+        border-radius:6px;
+        padding:10px;
+        box-sizing:border-box;
+        display:flex;
+        flex-direction:column;
+        gap:8px;
+        justify-content:space-between;
+    }
+    .shelf .row{ display:flex; gap:6px; }
+    .book{
+        width:22px;height:44px;border-radius:3px;
+        box-shadow:inset 0 -6px rgba(0,0,0,0.08);
+    }
+    .book.r{ background:var(--book-red); }
+    .book.b{ background:var(--book-blue); }
+    .book.g{ background:linear-gradient(#9b59b6,#7d3a9f); }
+    .shelf:after{
+        content:"";
+        position:absolute;
+        left:6px; right:6px; top:6px; bottom:6px;
+        box-shadow: inset 0 6px 0 rgba(0,0,0,0.05);
+        pointer-events:none;
+    }
+
+    /* crafting table / projects */
+    .craft{
+        left:420px;
+        top:300px;
+        width:140px;
+        height:120px;
+        background:
+            linear-gradient(#b88b5a,#8b5a32);
+        border-radius:6px;
+        padding:8px;
+        box-sizing:border-box;
+    }
+    .craft .grid{
+        display:grid;
+        grid-template-columns:repeat(3,1fr);
+        gap:6px;
+    }
+    .craft .cell{
+        width:100%;
+        padding-top:100%;
+        background:linear-gradient(#e6c29a,#caa27a);
+        border-radius:3px;
+        position:relative;
+        box-shadow:inset 0 -4px rgba(0,0,0,0.06);
+    }
+
+    /* laptop / contact */
+    .laptop{
+        left:640px;
+        top:380px;
+        width:120px;height:80px;
+        background:linear-gradient(#444,#222);
+        border-radius:6px;
+        padding:10px;
+        box-sizing:border-box;
+    }
+    .screen{
+        height:100%;
+        background:linear-gradient(#0f1720,#0b1114);
+        border-radius:4px;
+        box-shadow:inset 0 6px rgba(255,255,255,0.03);
+    }
+    .laptop .dot{
+        position:absolute;
+        right:12px; top:8px;
+        width:10px;height:10px;border-radius:50%;
+        background:#ff5f56; box-shadow:14px 0 0 #ffbd2e,28px 0 0 #27c93f;
+    }
+
+    /* player (pixel style) */
+    .player{
+        width:48px;
+        height:72px;
+        position:absolute;
+        left:220px;
+        top:220px;
+        z-index:20;
+        transition:transform 0.08s linear;
+        user-select:none;
+        will-change:transform;
+    }
+    .player .body{
+        position:absolute;
+        bottom:0;
+        left:50%;
+        transform:translateX(-50%);
+        width:36px;height:56px;
+        background:linear-gradient(#1e90ff,#1461b3);
+        border-radius:4px;
+        box-shadow:0 6px 0 rgba(0,0,0,0.12);
+    }
+    .player .head{
+        position:absolute;
+        top:-26px;
+        left:50%;
+        transform:translateX(-50%);
+        width:36px;height:36px;
+        background:linear-gradient(#f4c27a,#e2a85b);
+        border-radius:4px;
+        box-shadow:inset 0 -6px rgba(0,0,0,0.05);
+    }
+    .player .eye{
+        width:6px;height:6px;
+        background:#111;border-radius:2px;
+        position:absolute; top:8px;
+    }
+    .player .eye.left{ left:9px; }
+    .player .eye.right{ right:9px; }
+    .player .shadow{
+        position:absolute;
+        bottom:-6px; left:50%; transform:translateX(-50%);
+        width:60px;height:12px;border-radius:50%;
+        background:radial-gradient(ellipse at center, rgba(0,0,0,0.25), rgba(0,0,0,0));
+        filter:blur(2px); opacity:0.8;
+    }
+
+    /* modal / panel for sections */
+    .panel{
+        position:fixed;
+        left:50%;
+        top:50%;
+        transform:translate(-50%,-50%) scale(0.95);
+        width:min(880px,94vw);
+        max-height:86vh;
+        overflow:auto;
+        background:linear-gradient(180deg,#fffefc,#f7f7f7);
+        border-radius:10px;
+        box-shadow:0 30px 80px rgba(0,0,0,0.35);
+        padding:18px;
+        z-index:60;
+        opacity:0;
+        pointer-events:none;
+        transition:all 200ms ease;
+    }
+    .panel.open{ opacity:1; pointer-events:auto; transform:translate(-50%,-50%) scale(1); }
+    .panel header{
+        display:flex; align-items:center; justify-content:space-between;
+        gap:12px;
+    }
+    .panel h2{ margin:0; font-size:20px; color:#222; }
+    .close{
+        border:0;background:#ff6b6b;color:white;padding:8px 10px;border-radius:6px;cursor:pointer;
+        box-shadow:0 4px 0 rgba(0,0,0,0.12);
+    }
+    .panel .content{ margin-top:12px; color:#111; line-height:1.45; }
+    .panel .projects{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    .card{ background:white; border-radius:8px; padding:10px; box-shadow:0 4px 10px rgba(0,0,0,0.06); }
+
+    /* footer / small credit */
+    .credit{
+        position:absolute;
+        right:12px;
+        bottom:12px;
+        background:rgba(255,255,255,0.85);
+        padding:6px 8px;
+        border-radius:6px;
+        font-size:12px;
+        box-shadow:0 2px 6px rgba(0,0,0,0.12);
+        z-index:30;
+    }
+
+    /* responsive small screens */
+    @media (max-width:900px){
+        .stage{ transform:scale(0.85); transform-origin:center; }
+    }
+    @media (max-width:600px){
+        .stage{ transform:scale(0.7); }
+    }
+</style>
+</head>
+<body>
+    <div class="stage" id="stage" tabindex="0" aria-label="Mon monde Minecraft - utilisez les flèches ou ZQSD pour déplacer le personnage">
+        <div class="hud">
+            Déplacements: flèches / ZQSD • Approchez-vous d'un élément et appuyez sur Entrée ou cliquez
+        </div>
+        <div class="grid" aria-hidden="true"></div>
+
+        <!-- hotspots -->
+        <div class="hotspot chest" data-section="cv" title="Coffre - CV (Entrée)">
+            <div class="top"></div>
+            <div class="bottom"><div class="lock"></div></div>
+        </div>
+
+        <div class="hotspot craft" data-section="projects" title="Table de craft - Projets">
+            <div class="grid">
+                <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+            </div>
+        </div>
+
+        <div class="hotspot shelf" data-section="veille" title="Bibliothèque - Veille technologique">
+            <div class="row">
+                <div class="book r"></div><div class="book b"></div><div class="book g"></div><div class="book r"></div>
+            </div>
+            <div class="row">
+                <div class="book b"></div><div class="book g"></div><div class="book r"></div><div class="book b"></div>
+            </div>
+        </div>
+
+        <div class="hotspot laptop" data-section="contact" title="Ordinateur - Contact">
+            <div class="screen"></div>
+            <div class="dot" aria-hidden="true"></div>
+        </div>
+
+        <!-- player -->
+        <div class="player" id="player" aria-hidden="false" role="img" aria-label="Personnage jouable">
+            <div class="head"><div class="eye left"></div><div class="eye right"></div></div>
+            <div class="body"></div>
+            <div class="shadow"></div>
+        </div>
+
+        <div class="credit">Portfolio étudiant — Thème Minecraft</div>
+    </div>
+
+    <!-- panels for sections -->
+    <div class="panel" id="panel-cv" aria-hidden="true">
+        <header>
+            <h2>CV — Étudiant en informatique</h2>
+            <div>
+                <button class="close" data-close>Fermer</button>
+            </div>
+        </header>
+        <div class="content">
+            <p><strong>Nom :</strong> Prénom Nom</p>
+            <p><strong>Objectif :</strong> Développeur full-stack junior, passionné par les jeux et les expériences ludiques.</p>
+            <p><strong>Compétences :</strong> HTML, CSS, JavaScript, Node.js, Python, Git, SQL, bases d'algorithmie.</p>
+            <p><strong>Expériences :</strong> Projets universitaires, stages en développement web, contributions open-source.</p>
+            <p><a href="#" download="CV_Prénom_Nom.pdf">Télécharger le CV (PDF)</a></p>
+        </div>
+    </div>
+
+    <div class="panel" id="panel-projects" aria-hidden="true">
+        <header>
+            <h2>Projets</h2>
+            <div><button class="close" data-close>Fermer</button></div>
+        </header>
+        <div class="content">
+            <div class="projects">
+                <div class="card">
+                    <h3>Portail Minecraft-like</h3>
+                    <p>Mini-jeu web : déplacement, collisions, interface modale — HTML/CSS/JS.</p>
+                    <p><strong>Technos :</strong> JavaScript pur, CSS3, Accessibilité.</p>
+                </div>
+                <div class="card">
+                    <h3>Application de gestion de tâches</h3>
+                    <p>API REST + frontend reactif pour suivre des projets universitaires.</p>
+                    <p><strong>Technos :</strong> Node.js, Express, MongoDB, React.</p>
+                </div>
+                <div class="card">
+                    <h3>Veille automatisée</h3>
+                    <p>Script de collecte d'articles & résumé automatique envoyé par e-mail.</p>
+                    <p><strong>Technos :</strong> Python, BeautifulSoup, SMTP.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel" id="panel-veille" aria-hidden="true">
+        <header>
+            <h2>Veille technologique</h2>
+            <div><button class="close" data-close>Fermer</button></div>
+        </header>
+        <div class="content">
+            <p>Sources suivies :</p>
+            <ul>
+                <li>MDN Web Docs — nouveautés Web Platform</li>
+                <li>Hacker News / Dev.to — tendances & articles</li>
+                <li>Blogs officiels : React, Vite, Node.js</li>
+            </ul>
+            <p>Exemples récents : WebGPU expérimental, améliorations de JavaScript, nouvelles API CSS.</p>
+        </div>
+    </div>
+
+    <div class="panel" id="panel-contact" aria-hidden="true">
+        <header>
+            <h2>Contact</h2>
+            <div><button class="close" data-close>Fermer</button></div>
+        </header>
+        <div class="content">
+            <p>Vous pouvez me contacter :</p>
+            <ul>
+                <li>Email : <a href="mailto:prenom.nom@example.com">prenom.nom@example.com</a></li>
+                <li>LinkedIn / GitHub : liens vers vos profils</li>
+            </ul>
+            <form id="contactForm" onsubmit="return false;">
+                <label style="display:block;margin-top:6px;">
+                    Votre message :
+                    <textarea id="msg" rows="4" style="width:100%;margin-top:6px;padding:8px;"></textarea>
+                </label>
+                <div style="margin-top:8px;">
+                    <button type="button" onclick="sendMessage()" style="padding:8px 12px;border-radius:6px;border:0;background:#2ecc71;color:white;box-shadow:0 4px 0 rgba(0,0,0,0.12);">Envoyer</button>
+                </div>
+            </form>
+            <p id="msgStatus" style="margin-top:8px;color:#2d8f5a;"></p>
+        </div>
+    </div>
+
+<script>
+/* GitHub Copilot
+     Contrôles simples : flèches / ZQSD pour bouger
+     Approchez un hotspot et pressez Entrée ou cliquez dessus pour ouvrir la section.
+*/
+
+(() => {
+    const stage = document.getElementById('stage');
+    const player = document.getElementById('player');
+    const speed = 2.7; // px per frame baseline
+    const keys = { ArrowUp:0, ArrowDown:0, ArrowLeft:0, ArrowRight:0, KeyW:0, KeyA:0, KeyS:0, KeyD:0, KeyZ:0, KeyQ:0};
+    let pos = { x: parseFloat(getComputedStyle(player).left), y: parseFloat(getComputedStyle(player).top) };
+    const hotspots = Array.from(stage.querySelectorAll('.hotspot'));
+    let paused = false;
+
+    // keep stage focused to receive keys
+    stage.addEventListener('click', ()=> stage.focus());
+
+    // key handling
+    window.addEventListener('keydown', e => {
+        if (e.code in keys) { keys[e.code]=1; e.preventDefault(); }
+        if (e.code === 'Enter') {
+            const near = findNearbyHotspot();
+            if (near) openSection(near.dataset.section);
+        }
+    });
+    window.addEventListener('keyup', e => { if (e.code in keys) keys[e.code]=0; });
+
+    // click hotspot opens (if close enough) - allow click regardless
+    hotspots.forEach(h => {
+        h.addEventListener('click', ()=> openSection(h.dataset.section));
+    });
+
+    // main loop
+    function loop(){
+        if (!paused) {
+            const inputX = (keys.ArrowLeft||keys.KeyA||keys.KeyQ ? -1 : 0) + (keys.ArrowRight||keys.KeyD ? 1 : 0);
+            const inputY = (keys.ArrowUp||keys.KeyW||keys.KeyZ ? -1 : 0) + (keys.ArrowDown||keys.KeyS ? 1 : 0);
+            const mag = Math.hypot(inputX, inputY) || 1;
+            const dx = (inputX / mag) * speed;
+            const dy = (inputY / mag) * speed;
+            pos.x = clamp(pos.x + dx, 6, stage.clientWidth - player.clientWidth - 6);
+            pos.y = clamp(pos.y + dy, 6, stage.clientHeight - player.clientHeight - 6);
+            player.style.left = pos.x + 'px';
+            player.style.top = pos.y + 'px';
+            // slight tilt when moving left/right
+            player.style.transform = `translateZ(0) ${inputX ? 'rotate(' + (-inputX*6) + 'deg)' : ''}`;
+        }
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+    // collision / proximity
+    function rect(el){ return el.getBoundingClientRect(); }
+    function intersects(a,b, margin=8){
+        return !(a.right - margin < b.left + margin || a.left + margin > b.right - margin || a.bottom - margin < b.top + margin || a.top + margin > b.bottom - margin);
+    }
+    function findNearbyHotspot(){
+        const pRect = rect(player);
+        for (let h of hotspots){
+            if (intersects(pRect, rect(h), 6)) return h;
+        }
+        return null;
+    }
+
+    // Panels handling
+    const panels = {
+        cv: document.getElementById('panel-cv'),
+        projects: document.getElementById('panel-projects'),
+        veille: document.getElementById('panel-veille'),
+        contact: document.getElementById('panel-contact')
+    };
+
+    function openSection(name){
+        if (!panels[name]) return;
+        paused = true;
+        // show panel
+        panels[name].classList.add('open');
+        panels[name].setAttribute('aria-hidden','false');
+        // focus for keyboard
+        panels[name].focus();
+    }
+    function closeAll(){
+        paused = false;
+        Object.values(panels).forEach(p => { p.classList.remove('open'); p.setAttribute('aria-hidden','true'); });
+    }
+
+    // close buttons
+    document.querySelectorAll('[data-close]').forEach(btn=>{
+        btn.addEventListener('click', closeAll);
+    });
+
+    // ESC to close
+    window.addEventListener('keydown', e=>{
+        if (e.key === 'Escape') closeAll();
+    });
+
+    // contact form simple feedback
+    window.sendMessage = function(){
+        const msg = document.getElementById('msg').value.trim();
+        const status = document.getElementById('msgStatus');
+        if (!msg) { status.textContent = 'Veuillez écrire un message.'; status.style.color = '#c0392b'; return; }
+        status.textContent = "Message prêt à être envoyé (ex: mailto). Merci !";
+        status.style.color = '#2d8f5a';
+        // reset input
+        setTimeout(()=>{ document.getElementById('msg').value=''; }, 800);
+    };
+
+    // small accessibility: announce sections when close
+    setInterval(()=>{
+        const near = findNearbyHotspot();
+        hotspots.forEach(h => h.style.filter = '');
+        if (near) {
+            near.style.filter = 'drop-shadow(0 8px 6px rgba(0,0,0,0.25))';
+        }
+    }, 160);
+
+    // initial focus
+    setTimeout(()=>stage.focus(), 200);
+
+    // prevent drag of images if any
+    window.addEventListener('dragstart', e=> e.preventDefault());
+})();
+</script>
+</body>
+</html>
